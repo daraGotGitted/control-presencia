@@ -1,0 +1,4 @@
+control-presencia-frontend/node_modules
+control-presencia-frontend/.next
+**/node_modules
+**/.next
