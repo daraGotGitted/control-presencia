@@ -5,14 +5,28 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL,
     surname TEXT,
     nif TEXT NOT NULL,
-    type TEXT NOT NULL
+    type TEXT NOT NULL,
+    schedule INTEGER NOT NULL
 );
 
-INSERT INTO users (name, surname, dni)
-VALUES ('Angel', 'Manuel Juarez', '52723910K', 'office');
+CREATE TABLE IF NOT EXISTS schedules (
+    id INTEGER PRIMARY KEY,
+    schedule TEXT NOT NULL
+);
 
-INSERT INTO users (name, surname, dni)
-VALUES ('Josefa', 'Maria Dominguez', '18386755A', 'rest');
+CREATE TABLE IF NOT EXISTS turnRecord (
+    id INTEGER PRIMARY KEY,
+    nif TEXT NOT NULL,
+    name TEXT NOT NULL,
+    date DATETIME,
+    day TEXT NOT NULL
+);
 
-INSERT INTO users (name, surname, dni)
-VALUES ('Juan', 'Manuel Giner', '68396529A', 'guard');
+INSERT INTO users (name, surname, nif, type, schedule)
+VALUES ('Angel', 'Manuel Juarez', '52723910K', 'office', 1);
+
+INSERT INTO users (name, surname, nif, type, schedule)
+VALUES ('Josefa', 'Maria Dominguez', '18386755A', 'rest', 1);
+
+INSERT INTO users (name, surname, nif, type, schedule)
+VALUES ('Juan', 'Manuel Giner', '68396529A', 'guard', 1);
