@@ -20,7 +20,7 @@ public final class ScheduleSerializer {
 
     private static final Gson GSON = new GsonBuilder()
             .registerTypeAdapter(LocalTime.class, LOCAL_TIME_SERIALIZER)
-            .setPrettyPrinting() // quítalo si prefieres JSON en una sola línea
+            .setPrettyPrinting()
             .create();
 
     private ScheduleSerializer() {

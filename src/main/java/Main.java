@@ -6,13 +6,13 @@ import java.time.LocalTime;
 
 public class Main {
     public void main() throws SQLException {
-        //CPDBWrapper.run();
-        //CPServer.run();
+        CPDBWrapper.run();
+        CPServer.run();
 
         Schedule sc = new Schedule();
         TimeRange tr = new TimeRange(
                 LocalTime.of(8,0),
-                LocalTime.of(17,30)
+                LocalTime.of(21,30)
         );
 
         sc.add(DayOfWeek.MONDAY, tr);
@@ -20,7 +20,7 @@ public class Main {
         sc.add(DayOfWeek.WEDNESDAY, tr);
         sc.add(DayOfWeek.THURSDAY, tr);
         sc.add(DayOfWeek.FRIDAY, tr);
-        //CPDBWrapper.addSchedule(ScheduleSerializer.toJson(sc));
 
+        //CPDBWrapper.addSchedule(ScheduleSerializer.toJson(sc));
     }
 }
