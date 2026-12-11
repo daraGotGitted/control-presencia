@@ -21,6 +21,6 @@ public class Main {
         sc.add(DayOfWeek.THURSDAY, tr);
         sc.add(DayOfWeek.FRIDAY, tr);
 
-        //CPDBWrapper.addSchedule(ScheduleSerializer.toJson(sc));
+        CPDBWrapper.addSchedule(ScheduleSerializer.toJson(sc));
     }
 }

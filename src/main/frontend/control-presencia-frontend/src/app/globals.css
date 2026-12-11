@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@layer base {
+  input {
+    border-bottom: 1px solid black;
+  }
+
+  button {
+    border: 1px solid black;
+  }
+
+  p {
+    text-align: center;
+  }
+
+  table, th, td {
+    border: 1px solid black;
+    text-align: center;
+  }
+}

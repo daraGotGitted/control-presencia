@@ -8,6 +8,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 
 public class CPDBWrapper {
     private static Connection conn;
@@ -38,6 +39,46 @@ public class CPDBWrapper {
         return null;
     }
 
+    public static ArrayList<Turn> getTurnRecord(String nif) throws SQLException {
+        ArrayList<Turn> turnArray = new ArrayList<>();
+        PreparedStatement s = conn.prepareStatement("SELECT * FROM turnRecord WHERE nif=?");
+        s.setString(1, nif);
+        ResultSet rs = s.executeQuery();
+
+        while (rs.next()) {
+            turnArray.add(new Turn(
+                    rs.getString("nif"),
+                    rs.getString("name"),
+                    rs.getLong("date"),
+                    rs.getString("day"),
+                    rs.getString("turnDate"),
+                    rs.getString("type")
+            ));
+        }
+        return turnArray;
+    }
+
+    public static boolean addTurn(String nif, String name, long epochSeconds, String dayName, String turnDate, String type) {
+        String sql = """
+            INSERT INTO turnRecord (nif, name, date, day, turnDate, type)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """;
+
+        try (PreparedStatement s = conn.prepareStatement(sql)) {
+            s.setString(1, nif);
+            s.setString(2, name);
+            s.setLong(3, epochSeconds);
+            s.setString(4, dayName);
+            s.setString(5, turnDate);
+            s.setString(6, type);
+            s.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public static Schedule getSchedule(int id) throws SQLException {
         PreparedStatement s = conn.prepareStatement("SELECT * FROM schedules WHERE id=?");
         s.setInt(1, id);
@@ -52,6 +93,17 @@ public class CPDBWrapper {
         return null;
     }
 
+    public static void addUser(User user) throws SQLException {
+        PreparedStatement s = conn.prepareStatement("INSERT INTO users(nif, name, surname, type, schedule) VALUES (?,?,?,?,?)");
+        s.setString(1, user.nif());
+        s.setString(2, user.name());
+        s.setString(3, user.surname());
+        s.setString(4, user.type());
+        s.setInt(5, user.schedule());
+
+        s.executeUpdate();
+    }
+
     public static int addSchedule(String schedule) throws SQLException {
         String sql = "INSERT INTO schedules(schedule) VALUES (?)";
 
@@ -60,44 +112,16 @@ public class CPDBWrapper {
             int affectedRows = s.executeUpdate();
 
             if (affectedRows == 0) {
-                throw new SQLException("No se pudo insertar el schedule, no se afectaron filas.");
+                throw new SQLException();
             }
 
             try (ResultSet generatedKeys = s.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     return generatedKeys.getInt(1);
                 } else {
-                    throw new SQLException("Se insertó el schedule pero no se obtuvo ningún ID.");
+                    throw new SQLException();
                 }
             }
         }
     }
-
-    private static final DateTimeFormatter TURN_DATE_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd");
-
-    public static boolean addTurn(String nif, String name) {
-        String sql = """
-            INSERT INTO turnRecord (nif, name, date, day, turnDate)
-            VALUES (?, ?, ?, ?, ?)
-            """;
-
-        LocalDateTime now = LocalDateTime.now();
-        DayOfWeek dayOfWeek = now.getDayOfWeek();
-        String turnDate = now.toLocalDate().format(TURN_DATE_FORMAT);
-
-        try (PreparedStatement s = conn.prepareStatement(sql)) {
-            s.setString(1, nif);
-            s.setString(2, name);
-            s.setObject(3, Timestamp.valueOf(now));
-            s.setString(4, dayOfWeek.name());
-            s.setString(5, turnDate);
-            s.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
 }
