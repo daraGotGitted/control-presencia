@@ -1,31 +1,63 @@
-package software.ulpgc;
+package software.ulpgc.turn.application;
 
-import java.sql.SQLException;
-import java.time.Instant;
+import software.ulpgc.schedule.domain.Schedule;
+import software.ulpgc.schedule.domain.ScheduleRepository;
+import software.ulpgc.schedule.domain.TimeRange;
+import software.ulpgc.shared.domain.ClockPort;
+import software.ulpgc.turn.domain.Turn;
+import software.ulpgc.turn.domain.TurnRepository;
+import software.ulpgc.user.domain.User;
+import software.ulpgc.user.domain.UserRepository;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-public class TurnManagement {
-    private static final ZoneId ZONE_ID = ZoneId.of("Europe/Madrid");
+public class RegisterTurnUseCase {
     private static final DateTimeFormatter TURN_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
-    public static boolean regTurn(User u, Schedule s) throws SQLException {
-        return regTurn(u, s, null);
+    private final UserRepository userRepository;
+    private final ScheduleRepository scheduleRepository;
+    private final TurnRepository turnRepository;
+    private final ClockPort clockPort;
+
+    public RegisterTurnUseCase(
+            UserRepository userRepository,
+            ScheduleRepository scheduleRepository,
+            TurnRepository turnRepository,
+            ClockPort clockPort
+    ) {
+        this.userRepository = userRepository;
+        this.scheduleRepository = scheduleRepository;
+        this.turnRepository = turnRepository;
+        this.clockPort = clockPort;
     }
 
-    public static boolean regTurn(User u, Schedule s, String requestedType) throws SQLException {
-        if (u == null || s == null) {
+    public boolean execute(String nif) {
+        return execute(nif, null);
+    }
+
+    public boolean execute(String nif, String requestedType) {
+        if (nif == null || nif.isBlank()) {
             return false;
         }
 
-        LocalDate today = LocalDate.now(ZONE_ID);
-        LocalTime now = LocalTime.now(ZONE_ID);
+        User user = userRepository.findByNif(nif).orElse(null);
+        if (user == null) {
+            return false;
+        }
+
+        Schedule schedule = scheduleRepository.findByIdOrDefault(user.schedule()).orElse(null);
+        if (schedule == null) {
+            return false;
+        }
+
+        LocalDate today = clockPort.today();
+        LocalTime now = clockPort.now();
         String turnDate = today.format(TURN_DATE_FORMAT);
 
-        List<Turn> userTurns = CPDBWrapper.getTurnRecord(u.nif());
+        List<Turn> userTurns = turnRepository.findByNif(user.nif());
         String lastTypeToday = getLastTypeForDate(userTurns, turnDate);
 
         String actionType = resolveActionType(requestedType, lastTypeToday);
@@ -37,7 +69,7 @@ public class TurnManagement {
             if ("IN".equals(lastTypeToday)) {
                 return false;
             }
-            if (!isWithinScheduledRange(s, today, now)) {
+            if (!isWithinScheduledRange(schedule, today, now)) {
                 return false;
             }
         } else if ("OUT".equals(actionType)) {
@@ -46,11 +78,18 @@ public class TurnManagement {
             }
         }
 
-        long epochSeconds = Instant.now().getEpochSecond();
-        return CPDBWrapper.addTurn(u.nif(), u.name(), epochSeconds, today.getDayOfWeek().name(), turnDate, actionType);
+        long epochSeconds = clockPort.epochSecond();
+        return turnRepository.save(
+                user.nif(),
+                user.name(),
+                epochSeconds,
+                today.getDayOfWeek().name(),
+                turnDate,
+                actionType
+        );
     }
 
-    private static String getLastTypeForDate(List<Turn> turns, String turnDate) {
+    private String getLastTypeForDate(List<Turn> turns, String turnDate) {
         if (turns == null || turns.isEmpty()) {
             return null;
         }
@@ -78,7 +117,7 @@ public class TurnManagement {
         return (dayCount % 2 == 1) ? "IN" : "OUT";
     }
 
-    private static String resolveActionType(String requestedType, String lastTypeToday) {
+    private String resolveActionType(String requestedType, String lastTypeToday) {
         if (requestedType != null && !requestedType.isBlank()) {
             String normalized = requestedType.trim().toUpperCase();
             if ("IN".equals(normalized) || "OUT".equals(normalized)) {
@@ -89,8 +128,8 @@ public class TurnManagement {
         return "IN".equals(lastTypeToday) ? "OUT" : "IN";
     }
 
-    private static boolean isWithinScheduledRange(Schedule s, LocalDate date, LocalTime now) {
-        List<TimeRange> ranges = s.getRanges(date.getDayOfWeek());
+    private boolean isWithinScheduledRange(Schedule schedule, LocalDate date, LocalTime now) {
+        List<TimeRange> ranges = schedule.getRanges(date.getDayOfWeek());
         if (ranges == null || ranges.isEmpty()) {
             return false;
         }

@@ -1,15 +1,16 @@
-package software.ulpgc;
+package software.ulpgc.schedule.domain;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 public class Schedule {
-    private final HashMap<DayOfWeek, List<TimeRange>> scheduleMap = new HashMap<>();
+    private final Map<DayOfWeek, List<TimeRange>> scheduleMap = new EnumMap<>(DayOfWeek.class);
 
     public Schedule() {
     }
@@ -22,16 +23,16 @@ public class Schedule {
     }
 
     public List<TimeRange> getRanges(DayOfWeek day) {
+        if (day == null) {
+            return Collections.emptyList();
+        }
         List<TimeRange> ranges = scheduleMap.get(day);
-        return ranges != null ? ranges : Collections.emptyList();
+        return ranges != null ? List.copyOf(ranges) : Collections.emptyList();
     }
 
     public TimeRange get(DayOfWeek day) {
-        List<TimeRange> ranges = scheduleMap.get(day);
-        if (ranges == null || ranges.isEmpty()) {
-            return null;
-        }
-        return ranges.get(0);
+        List<TimeRange> ranges = getRanges(day);
+        return ranges.isEmpty() ? null : ranges.get(0);
     }
 
     public boolean inTime() {
