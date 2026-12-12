@@ -1,7 +1,9 @@
 # Objetivo de la entrega
 El objetivo de la entrega es desarrolla un sistema de control de presencia formado por un backend y al menos tres aplicaciones o módulos frontend claramente diferenciados: registro de asistencia, consulta de presencia e incidencias, y definición de horarios.
 
-# Cómo compilar y ejecutar
+# Anotaciones
+Se añade a modo de simulación la ruta /admin para la creación y asignación de horarios y usuaios.
+
 # Cómo compilar y ejecutar
 Crea la base de datos desde la ruta *backend/data*
 `sqlite3 cp.db < schema.sql`
